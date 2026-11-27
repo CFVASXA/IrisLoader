@@ -1,23 +1,13 @@
-# Attribution and third-party notices
+# Notices
 
-This modular rewrite is based on the public MakeQQGreatAgain loader by
-Simon404Error and its identified contributors. The original project is
-copyright MochiLoader contributors and distributed under the MIT License.
+IrisLoader contains new component-engine and kernel code alongside compatibility code derived from the local MakeQQGreatAgain repair implementation.
 
-The original copyright notice and permission notice are preserved in LICENSE.
+The Legacy compatibility API and renderer components follow the MakeQQGreatAgain / LiteLoaderQQNT ecosystem. Existing copyright and license notices are retained in source files and LICENSE.
 
-The following compatibility resources originate from the upstream project and
-are retained under that license:
-- legacy/preload.js
-- legacy/lq-entry.js and legacy/lq.bundle.js
-- legacy/renderer/**
-- legacy/common/static/**
-- examples/sample-plugin/**
+Upstream references:
+- MakeQQGreatAgain: https://github.com/Simon404Error/MakeQQGreatAgain
+- LiteLoaderQQNT: https://github.com/LiteLoaderQQNT/LiteLoaderQQNT
 
-The renderer implementation is derived from LiteLoaderQQNT and is credited by
-the upstream project as MIT-licensed source. No upstream endorsement of this
-rewrite is claimed.
+The name IrisLoader identifies this rewritten host. It does not identify an official release from Tencent, MakeQQGreatAgain, or LiteLoaderQQNT.
 
-New modular runtime, lifecycle, typed context, adapter interfaces and tests
-are provided under the same MIT license. Private plugins, configuration,
-account data, runtime logs and screenshots are not included.
+The local migration record SOURCE-BASELINE.json records the source files copied from the previous repair project; it is development provenance and is not required by the runtime.

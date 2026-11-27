@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const safe = require("../legacy/paths-safe.js");
-const {hooksFixture, hostFixture, loaderRoot, temp} = require("./legacy-helpers.cjs");
+const safe = require("../src/paths-safe.js");
+const {hooksFixture, hostFixture, loaderRoot, temp} = require("./helpers.cjs");
 
 test("async IPC returns resolved dialog/install result, not empty Promise object", async()=>{
     const f=hooksFixture();

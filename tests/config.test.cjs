@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
-const {hostFixture}=require("./legacy-helpers.cjs");
+const {hostFixture}=require("./helpers.cjs");
 function configFixture(){
     const f=hostFixture(),legacy=path.join(f.root,"data","LiteLoader","config.json"),loader=path.join(f.root,"data","loader.json");
     f.host.writeJson(loader,{enable_plugins:true,disabled_plugins:["old"],renderer_inject:"webframe"});

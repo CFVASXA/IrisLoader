@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-const {hostFixture,loaderRoot}=require("./legacy-helpers.cjs");
+const {hostFixture,loaderRoot}=require("./helpers.cjs");
 test("openExternal propagates an asynchronous shell failure instead of returning success",async()=>{
     const rejection=Promise.reject(new Error("shell refused URL"));rejection.catch(()=>{});
     const f=hostFixture({electron:{shell:{openExternal:()=>rejection}}});

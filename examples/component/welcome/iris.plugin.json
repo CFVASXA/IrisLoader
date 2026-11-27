@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "iris-welcome",
+  "name": "鸢载组件示例",
+  "version": "1.0.0",
+  "description": "数据组件、服务组件与界面组件各自一个类文件。",
+  "components": [
+    {
+      "id": "preferences",
+      "entry": "components/Preferences.cjs",
+      "process": "main",
+      "data": {
+        "greeting": "欢迎使用 IrisLoader"
+      }
+    },
+    {
+      "id": "status",
+      "entry": "components/Status.cjs",
+      "process": "main",
+      "dependsOn": [
+        "preferences"
+      ]
+    },
+    {
+      "id": "toolbar",
+      "entry": "components/Toolbar.mjs",
+      "process": "renderer",
+      "data": {
+        "visible": true
+      }
+    }
+  ]
+}

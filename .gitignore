@@ -9,6 +9,14 @@ plugins/*
 *.tmp
 *.bak
 coverage/
-tests/*.log
-tests/legacy-fixtures/src/
 release/
+verification/
+deployment-backups/
+repair-backups/
+receipts/
+__pycache__/
+*.pyc
+SOURCE-BASELINE.json
+.env
+.env.*
+!.env.example
