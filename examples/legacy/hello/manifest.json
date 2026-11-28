@@ -1,0 +1,15 @@
+{
+  "manifest_version": 4,
+  "type": "extension",
+  "slug": "legacy-hello",
+  "name": "旧插件兼容示例",
+  "version": "1.0.0",
+  "platform": [
+    "win32",
+    "linux",
+    "darwin"
+  ],
+  "injects": {
+    "main": "main.cjs"
+  }
+}

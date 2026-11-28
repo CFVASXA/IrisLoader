@@ -2,7 +2,7 @@
 
 **一个 QQNT / Electron 插件宿主，内置两套插件加载体系。** 保留 MQGA / LiteLoader 旧插件接口，同时为新插件提供按组件组织的独立运行时。
 
-> **仓库迁移中**：仓库已由 `MQGA-Modular-Loader` 更名为 `IrisLoader`。当前 `main` 仍是旧版源码；新版 alpha.3 源码已在本地提交，但 GitHub 账号暂停导致 Git 推送返回 403。下面介绍的是已构建并验证的新版，不能据此认定 `main` 已包含全部功能。完整包已上传至未发布的 Release 草稿，源码同步完成前不正式发布。
+> **源码已统一至 IrisLoader alpha.3。** 本仓库包含 Legacy 与 Component 两套引擎及完整开发文档。alpha.3 为预览版，尚未完成真实 QQ 设置页及全部第三方插件验收。
 
 ## 两套加载体系
 
@@ -36,7 +36,7 @@
 
 [查看版本发布页](https://github.com/CFVASXA/IrisLoader/releases)
 
-完整包已上传至 **Release 草稿**，草稿尚未公开，普通访问者暂时无法下载。待新版源码成功推送并核对发布目标后再发布，避免附件版本与 GitHub 自动生成的 Source code 不一致。
+预览包见版本发布页，完整源码以对应标签和提交为准。正式稳定版尚未发布；预览版不会仅通过改名伪装为已完成实机验收的稳定版。
 
 完整包包含源码、运行构建产物、SDK、示例和文档；不含 QQ 客户端、已安装插件、账号数据、运行配置、node_modules 或部署备份。**它不是一键安装 EXE**，运行仍需已有 QQNT / Electron 宿主启动接入。
 
@@ -77,7 +77,7 @@ module.exports = class Greeting {
 
 ## 新版开发验证
 
-以下命令对应完整新版源码，**当前旧 main 迁移完成前不保证具备全部命令**。
+以下命令对应当前主分支的完整源码。
 
 ```powershell
 npm ci --ignore-scripts --no-audit --no-fund

@@ -1,16 +1,31 @@
 {
-  "name": "mqga",
-  "version": "0.2.0-rewrite.1",
-  "description": "Modular QQNT plugin host with MQGA/LiteLoader compatibility",
-  "main": "src/main.js",
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "test": "node --test --test-concurrency=1 tests/core.test.cjs tests/runtime.test.cjs tests/compatibility.test.cjs",
-    "test:legacy": "node --test --test-concurrency=1 tests/loader.test.cjs tests/lifecycle.test.cjs tests/config.test.cjs tests/bridge.test.cjs",
-    "build:renderer": "node scripts/build-renderer.mjs"
-  }
+    "name": "irisloader",
+    "version": "0.3.0-alpha.3",
+    "description": "IrisLoader（鸢载）—— 内置 Legacy 兼容引擎与 Component 组件引擎的 QQNT 插件宿主",
+    "main": "./src/main.js",
+    "private": true,
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    },
+    "scripts": {
+        "test": "node --test --test-concurrency=1 tests/*.test.cjs",
+        "build": "node scripts/build.cjs",
+        "build:renderer": "node scripts/build.cjs",
+        "release": "python -I scripts/release.py",
+        "test:release": "python -I tests/release_test.py -v",
+        "test:sdk": "node node_modules/typescript/bin/tsc -p sdk/tsconfig.json"
+    },
+    "devDependencies": {
+        "esbuild": "0.25.12",
+        "typescript": "5.9.3"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/CFVASXA/IrisLoader.git"
+    },
+    "homepage": "https://github.com/CFVASXA/IrisLoader#readme",
+    "bugs": {
+        "url": "https://github.com/CFVASXA/IrisLoader/issues"
+    }
 }

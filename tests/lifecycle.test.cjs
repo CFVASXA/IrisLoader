@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
-const {hooksFixture, hostFixture, loaderRoot} = require("./legacy-helpers.cjs");
+const {hooksFixture, hostFixture, loaderRoot} = require("./helpers.cjs");
 function pluginFixture() {
     const f = hostFixture(), slug = "replace-test";
     const dest = path.join(f.root,"plugins",slug), source = path.join(f.root,"incoming");
