@@ -19,5 +19,13 @@
     "devDependencies": {
         "esbuild": "0.25.12",
         "typescript": "5.9.3"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/CFVASXA/IrisLoader.git"
+    },
+    "homepage": "https://github.com/CFVASXA/IrisLoader#readme",
+    "bugs": {
+        "url": "https://github.com/CFVASXA/IrisLoader/issues"
     }
 }

@@ -1,5 +1,11 @@
 # IrisLoader（鸢载）
 
+[源码仓库](https://github.com/CFVASXA/IrisLoader) · [版本下载](https://github.com/CFVASXA/IrisLoader/releases) · [新组件开发](docs/COMPONENTS.md) · [热加载说明](docs/HOT-RELOAD.md) · [完整变更](docs/CHANGELOG.md)
+
+**一个宿主，两套插件体系。** Legacy 延续现有 MQGA / LiteLoader 插件契约；Component 面向新插件，以独立组件类、显式依赖和资源生命周期组织功能。
+
+完整宿主包包含运行所需的构建脚本产物、源码、SDK、示例和文档，不是 QQ 安装程序或独立桌面 EXE。使用前需已有宿主启动接入；普通 Node 不能直接运行 Electron 宿主入口。发布版本与验收结果以附件内的 `release-info.json` 为准。
+
 一个 QQNT / Electron 插件宿主，内置 **Legacy 兼容引擎**和 **Component 组件引擎**。当前版本 `0.3.0-alpha.3`。
 
 | 加载体系 | 插件清单 | 作者写法 | 生命周期 |
