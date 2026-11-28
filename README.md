@@ -1,106 +1,108 @@
-# MQGA Modular Loader（重写候选版）
+# IrisLoader（鸢载）
 
-这是一个 **MakeQQGreatAgain 加载器的模块化重写候选项目**。不是官方 QQ、LiteLoaderQQNT 或上游 MakeQQGreatAgain 的正式版本，尚未合并到上游，也未替换你当前正在使用的加载器。
+**一个 QQNT / Electron 插件宿主，内置两套插件加载体系。** 保留 MQGA / LiteLoader 旧插件接口，同时为新插件提供按组件组织的独立运行时。
 
-## 目标
+> **仓库迁移中**：仓库已由 `MQGA-Modular-Loader` 更名为 `IrisLoader`。当前 `main` 仍是旧版源码；新版 alpha.3 源码已在本地提交，但 GitHub 账号暂停导致 Git 推送返回 403。下面介绍的是已构建并验证的新版，不能据此认定 `main` 已包含全部功能。完整包已上传至未发布的 Release 草稿，源码同步完成前不正式发布。
 
-保留原有 MQGA / LiteLoader 插件接口和设置面板，替换内部巨石模块，提供有边界的运行时、插件生命周期和连接器接口。
+## 两套加载体系
 
-- 运行时组合：`src/core/runtime.js`
-- 事件 / 服务 / 生命周期：`src/core/{events,context,disposable}.js`
-- 插件发现、依赖、加载：`src/plugins/{catalog,graph,manager}.js`
-- 插件安装与删除事务：`src/plugins/lifecycle.js`
-- 配置与共享偏好：`src/config/{store,preferences}.js`
-- Electron 会话和资源：`src/electron/{session,protocol}.js`
-- 旧 API 与 IPC 兼容：`src/compat/*`
-- 渲染进程兼容实现：`legacy/preload.js`、`legacy/lq.bundle.js`
+| | Legacy · 旧插件兼容 | Component · 新组件体系 |
+| --- | --- | --- |
+| 插件清单 | `manifest.json` | `iris.plugin.json` |
+| 代码组织 | 保留原有 `main`、`preload`、`renderer` 入口 | 一组件一类文件，插件自行携带工具与依赖 |
+| 接口 | MQGA / LiteLoader 兼容 API 与旧钩子 | 显式组件上下文、服务、事件与独立数据 |
+| 生命周期 | 沿用旧契约，不能通用撤销旧插件副作用 | `start(context)`、可选 `stop()`、资源范围逆序清理 |
+| 重载 | 同步刷新，明确报告需要重启的模块 | 指定插件重载、renderer 增量更新、可选自动热加载 |
 
-`legacy/` 中保留了旧 renderer/ESM/设置面板实现和对应来源。它现在是兼容适配器，不再与新的核心运行时纠缠。
+两套引擎在**同一个项目、同一个宿主**中运行。管理接口通过引擎标识区分插件，同名 ID 的运行登记、数据与启停设置分开维护，不强迫旧插件改成新格式。
 
-## 保留的兼容面
+## alpha.3 新版能力
 
-- `MQGA` 和 `LiteLoader` 全局对象（按原有调用来源限制）；
-- `mqga.sync`、`mqga.async`、`mqga.readText`、`mqga.exists`、`mqga.writeText`、`mqga.readFile`、`mqga.preloadHit`、`mqga.rendererScripts` IPC；
-- `local://`、`mqga://` 资源协议及 root/profile 路径；
-- 插件 `manifest.json` 的 `main`、`preload`、`renderer` 三段；
-- `onReady`、`onBrowserWindowCreated`、`onLogin`、`onSettingWindowCreated` 钩子；
-- 插件目录、数据目录、`loader.json` 和旧版面板配置；
-- 安装、覆盖、启停、重载、删除及旧版排队删除；
-- 登录窗口保护、Vue/设置面板、插件 renderer ESM 加载兼容路径。
+- **结构拆分**：LegacyRuntime、ComponentRuntime、ManagementApi 和 ComponentSettings 各自承担明确职责，共用依赖校验、文件指纹和刷新调度。
+- **自动热加载**：默认关闭；开启后监听 Component 插件，文件连续两轮稳定后刷新，不自动重跑旧插件的初始化。
+- **单插件重载**：只重建目标插件，其他插件保留实例；旧实例停止和清理完成后才切换模块缓存。
+- **坏更新保护**：清单损坏、入口暂缺、依赖错误或目录读取失败时，保留旧运行实例，分别显示已安装版本与实际运行版本。
+- **安装事务**：来源与暂存副本完整复验，检查目录归属；替换失败尝试恢复旧目录。
+- **卸载与恢复**：保留组件数据、回收副本及收据；恢复后保持停用，由用户明确启用。
+- **资源管理**：提前释放资源去登记，独立事件订阅，关闭阶段阻止迟到管理修改。
+- **失败隔离**：日志、错误报告器、窗口通知或单个窗口失效，不应阻断无关组件与窗口。
+- **开发支持**：TypeScript SDK、清单 Schema、新旧插件示例、开发文档和带验证门禁的完整包构建。
 
-## 新增扩展点
+主进程 ESM 和原生模块不能可靠热替换时仍需重启，不通过反复清缓存冒充热重载。当前新体系支持 main / renderer 组件，未提供跨插件依赖、自动跨进程服务代理或新模型 preload 组件。
 
-### 类型化插件上下文
+## 下载与版本状态
 
-```js
-module.exports = {
-    async initialize(context) {
-        context.storage.set({ready:true});
-        const unsubscribe = context.events.on("plugin:loaded", ({slug}) => {});
-        // initialize 失败或运行时关闭时，scope 负责清理；connector 可显式保存 unsubscribe。
-        context.logger.info("connected", context.slug);
-    },
+当前准备发布的完整宿主版本：**`0.3.0-alpha.3`**。
+
+[查看版本发布页](https://github.com/CFVASXA/IrisLoader/releases)
+
+完整包已上传至 **Release 草稿**，草稿尚未公开，普通访问者暂时无法下载。待新版源码成功推送并核对发布目标后再发布，避免附件版本与 GitHub 自动生成的 Source code 不一致。
+
+完整包包含源码、运行构建产物、SDK、示例和文档；不含 QQ 客户端、已安装插件、账号数据、运行配置、node_modules 或部署备份。**它不是一键安装 EXE**，运行仍需已有 QQNT / Electron 宿主启动接入。
+
+## 新版组件示例
+
+```json
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "components": [
+    {
+      "id": "greeting",
+      "process": "main",
+      "entry": "components/Greeting.cjs",
+      "data": { "message": "Hello, IrisLoader" }
+    }
+  ]
+}
+```
+
+`components/Greeting.cjs`：
+
+```javascript
+module.exports = class Greeting {
+    async start(context) {
+        const state = await context.storage.get();
+        context.logger.info(state.message);
+        const timer = setInterval(() => context.logger.debug("tick"), 1000);
+        context.onDispose(() => clearInterval(timer));
+    }
 };
 ```
 
-`context.slug`、`context.path`、`context.events`、`context.services`、`context.storage`、`context.preferences`、`context.logger` 都有明确归属。插件默认不能直接调用未授权的文件、IPC、shell 能力；旧插件原有的主进程 Node 权限保持不变，不能把新上下文当作对旧插件的 sandbox。
+组件可以拆成数据、服务、行为和界面等独立类。服务通过上下文显式注册，工具随插件提供；宿主不在启动过程中临时下载依赖。
 
-### 事件连接器
+## 新版开发验证
 
-`events.on(name, handler)` 返回取消订阅函数。新事件有 `catalog:changed`、`plugin:loaded`、`plugins:refreshed`、`window:created`、`window:loaded`、`qq:login`、`app:ready`、`shutdown`。
+以下命令对应完整新版源码，**当前旧 main 迁移完成前不保证具备全部命令**。
 
-`window:creating` 只表示构造前事件。`window:created` 事件处理器接收窗口实例；插件旧式钩子通过兼容桥获得原参数。
-
-### 服务连接器
-
-`ServiceHub.register(id, service)` 返回注销函数。ID 使用 `a-z`、`0-9`、`.`、`-`。重复 ID 和不存在的服务会明确报错，不静默回退到另一实现。
-
-### 适配器
-
-`AdapterRegistry.registerAdapter({id,description,capabilities,connect,disconnect})` 支持描述能力、失败隔离和后续替换。当前内置 Electron、资源协议、ZIP 和健康状态连接器接口。这里只提供本地进程内连接点，没有开放 TCP/HTTP 远程控制接口。
-
-## 测试
-
-要求 Node.js 22 或更新，无运行时 npm 依赖。
-
-```sh
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+npm run test:sdk
+npm run build
 npm test
-npm run test:legacy
+npm run test:release
+npm run release
 ```
 
-- 38 项新核心、运行时和兼容契约测试；
-- 55 项冻结旧实现的回归基线（独立副本，不是拿旧测试误测新模块）。
+开发验证需要 Node.js 22+；SDK 编译使用固定 TypeScript 5.9.3。打包器测试和完整发布需要 Python 3.10+。运行插件宿主本身不需要 TypeScript 或 Python。
 
-测试使用 Node 内置 runner、模拟 Electron、临时插件与配置目录；不会启动 QQ、修改 QQ 安装或读取用户聊天/账号数据。
+## 已验证范围
 
-## Renderer 重建
+最新版同步副本已在 Windows / Node.js 26 环境通过：
 
-`legacy/lq.bundle.js` 已随包提供，可直接使用。修改兼容 renderer 后执行：
+- **286 项 Node 运行时测试**。
+- **8 项打包器隔离测试**。
+- SDK 严格编译及双 renderer 构建。
+- 发布归档逐文件 SHA256 检查。
 
-```sh
-npm install --no-save --package-lock=false esbuild
-npm run build:renderer
-```
+测试包括模拟 Electron / DOM、临时目录和真实 CommonJS / ESM 文件，不等于真实 QQ 全版本兼容认证。alpha.3 尚未完成真实 QQ 设置页和全部第三方插件实机验收；早期版本曾启动成功的记录不作为新版验收结果。
 
-## 当前边界
+## 项目与来源
 
-**这是开发候选版，不是完整真实 QQ 兼容认证。**
+本项目延续原模块化加载器的 Git 历史，品牌统一为 **IrisLoader（鸢载）**。MQGA / LiteLoader 名称保留在兼容接口和来源声明中。安装器、启动归档构建器与插件运行时分别承担不同职责。
 
-- 已验证模块契约和模拟 Electron 启动/原生 QQ 入口交还。
-- 尚未在本机真实 QQ 安装此重写版，尚未逐个验证第三方插件。
-- 配置/插件目录的 junction 或重定向策略与旧版不同；默认拒绝这类部署。要把代码迁移到另一目录，请复制文件，而不是把现有目录改成链接。
-- 原生 `.node` 和 ESM 主进程模块会标记“需要重启”，不会强行热重载。
-- 登录窗口默认不注入，避免干扰安全登录控件。
-- 这里不包含 QQ 注入器、绕过文件校验的 DLL、账号数据、私有插件或本机配置。原有加载入口可以复用；首次安装仍按上游项目准备。
-
-## 迁移与回退
-
-1. 保留现有加载器、插件和配置的完整备份。
-2. 在独立目录部署此重写仓库，不覆盖当前加载器。
-3. 先运行两套测试，再在单独测试环境复制 `plugins/` 和 `data/` 验证。
-4. 通过目标 QQ 版本和实际插件验证后，才考虑替换入口。
-5. 入口和旧版代码未在此仓库自动修改，因此回退到旧目录和旧入口不需要卸载插件。
-
-## 许可
-
-MIT。保留原 MochiLoader contributors 声明；LiteLoaderQQNT renderer 部分来自其 MIT 源码。详见 `LICENSE`、`NOTICE.md` 和 `docs/COMPATIBILITY.md`。
+MIT License。旧兼容实现与设置组件来源包含 MakeQQGreatAgain / LiteLoaderQQNT，具体声明见仓库许可证和源码注释。历史重写源码仍可通过 Git 历史查看。
