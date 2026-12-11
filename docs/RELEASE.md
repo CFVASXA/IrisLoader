@@ -14,6 +14,14 @@ npm run release
 python -I scripts/release.py --out release
 ```
 
+需要生成附带真实 Electron 证据的包时，指定独立安装的运行时：
+
+```powershell
+python -I scripts/release.py --electron "D:\IrisLoader-Electron-Tools\node_modules\electron\dist\electron.exe"
+```
+
+该模式在重建与完整回归之后重新启动隔离 Electron 验收，并在打包前复核报告的源码指纹。包内附带 `verification/electron-smoke.json`，`release-info.json` 标记 `realElectronValidated:true` 并记录版本和检查数量；文件名额外包含 `-electron-host.zip`，不会误复用仅模拟测试的包。未指定此参数时不会读取历史 Electron 报告，标记为 false。两种模式都保持 `liveQQValidated:false`，直到另行完成 QQ 实机验收。
+
 ## 必须通过的检查
 
 - `package.json` 与 lockfile 的包名、根版本和包版本一致。

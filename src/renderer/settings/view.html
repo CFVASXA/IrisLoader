@@ -118,14 +118,22 @@
 
 
 <setting-section data-title="Component · 新组件插件" class="iris-components">
-    <setting-panel><setting-list data-direction="column"><setting-item><div><setting-text>自动热加载</setting-text><setting-text data-type="secondary">监听新组件插件；保存稳定后刷新，旧插件仍手动重载。</setting-text></div><setting-button class="iris-hot-reload">读取状态</setting-button></setting-item></setting-list></setting-panel>
-    <setting-panel>
+    <setting-panel class="iris-components-toolbar">
         <setting-list data-direction="column">
-            <setting-item><div><setting-text>独立组件加载体系</setting-text><setting-text data-type="secondary">使用 iris.plugin.json；每个组件独立类、依赖、数据和资源清理。</setting-text></div><setting-button class="iris-refresh">刷新组件</setting-button></setting-item>
+            <setting-item>
+                <div class="iris-toolbar-copy">
+                    <setting-text>独立组件加载体系</setting-text>
+                    <setting-text data-type="secondary">组件插件使用 iris.plugin.json；每个组件拥有独立入口、依赖、数据和资源清理。</setting-text>
+                </div>
+                <div class="iris-toolbar-actions">
+                    <setting-button data-type="secondary" class="iris-hot-reload">读取状态</setting-button>
+                    <setting-button class="iris-refresh">刷新组件</setting-button>
+                </div>
+            </setting-item>
         </setting-list>
     </setting-panel>
-    <setting-panel><setting-list data-direction="column" class="iris-component-list"></setting-list></setting-panel>
-    <setting-panel><setting-list data-title="已卸载组件（恢复后保持停用）" data-direction="column" class="iris-recovery-list"></setting-list></setting-panel>
+    <setting-panel class="iris-plugin-panel"><setting-list data-direction="column" class="iris-component-list"></setting-list></setting-panel>
+    <setting-panel class="iris-recovery-panel"><setting-list data-title="已卸载组件 · 恢复后保持停用" data-direction="column" class="iris-recovery-list"></setting-list></setting-panel>
 </setting-section>
 
 <setting-section data-title="关于" class="about">

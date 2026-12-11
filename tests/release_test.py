@@ -17,7 +17,7 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / "source"
         self.root.mkdir()
-        package = {"name": "irisloader", "version": "1.2.3-alpha.1"}
+        package = {"name": "irisloader", "version": "1.2.3-alpha.1", "main": "./src/main.js"}
         self.put("package.json", json.dumps(package))
         self.put("package-lock.json", json.dumps({**package, "packages": {"": package}}))
         for name in release.ROOT_FILES:
@@ -81,6 +81,58 @@ class ReleaseTests(unittest.TestCase):
                 package.writestr(name, content)
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
             release.verify_archive(archive)
+    def test_electron_evidence_is_source_bound_and_uses_a_distinct_archive(self):
+        import runpy
+        acceptance=runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/test-electron.py'))
+        self.put('scripts/electron-smoke.cjs','// harness')
+        report={'name':'IrisLoader','test':'real-electron','runId':'test-run','passed':True,'errors':[],
+                'sourceSHA256':acceptance['source_fingerprint'](self.root),'versions':{'electron':'44.3.0'},
+                'startedAt':'2026-11-28T00:00:00Z','completedAt':'2026-11-28T00:00:01Z',
+                'checks':[{'name':name,'passed':True} for name in sorted(acceptance['REQUIRED'])]}
+        regular=self.package()
+        actual=release.create_archive(self.root,self.out,b'build ok',TAP,report)
+        self.assertNotEqual(regular,actual)
+        info=release.verify_archive(actual)
+        self.assertTrue(info['realElectronValidated'])
+        self.assertFalse(info['liveQQValidated'])
+        with zipfile.ZipFile(actual) as package:
+            self.assertEqual(json.loads(package.read('verification/electron-smoke.json'))['runId'],'test-run')
+        self.put('src/main.js','// changed after acceptance')
+        with self.assertRaisesRegex(ValueError,'source/run identity'):
+            release.create_archive(self.root,self.out,b'build ok',TAP,report)
+
+    def test_archive_rechecks_electron_evidence_after_file_hash_verification(self):
+        import runpy
+        acceptance=runpy.run_path(str(Path(__file__).resolve().parents[1]/'scripts/test-electron.py'))
+        self.put('scripts/electron-smoke.cjs','// harness')
+        report={'name':'IrisLoader','test':'real-electron','runId':'current','passed':True,'errors':[],
+                'sourceSHA256':acceptance['source_fingerprint'](self.root),'versions':{'electron':'44.3.0'},
+                'startedAt':'2026-11-28T00:00:00Z','completedAt':'2026-11-28T00:00:01Z',
+                'checks':[{'name':name,'passed':True} for name in sorted(acceptance['REQUIRED'])]}
+        archive=release.create_archive(self.root,self.out,b'build ok',TAP,report)
+        with zipfile.ZipFile(archive) as package:
+            original={name:package.read(name) for name in package.namelist()}
+        def edit_json(files,name,change):
+            data=json.loads(files[name]);change(data);files[name]=json.dumps(data).encode()
+        mutations=[
+            lambda files:files.pop('verification/electron-smoke.json'),
+            lambda files:files.update({'src/main.js':b'// new code without new acceptance'}),
+            lambda files:edit_json(files,'verification/electron-smoke.json',lambda value:value.update(passed=False)),
+            lambda files:edit_json(files,'verification/electron-smoke.json',lambda value:value.update(runId='')),
+            lambda files:edit_json(files,'release-info.json',lambda value:value['electron'].update(checks=999)),
+            lambda files:edit_json(files,'release-info.json',lambda value:value.update(realElectronValidated=False)),
+        ]
+        for mutate in mutations:
+            files=dict(original);mutate(files)
+            records=[{'path':name,'bytes':len(content),'sha256':release.digest(content)} for name,content in sorted(files.items()) if name!='SHA256SUMS.json']
+            files['SHA256SUMS.json']=json.dumps({'files':records}).encode()
+            with zipfile.ZipFile(archive,'w') as package:
+                for name,content in files.items():package.writestr(name,content)
+            with self.subTest(mutation=mutate),self.assertRaises(ValueError):release.verify_archive(archive)
+        with zipfile.ZipFile(archive,'w') as package:
+            for name,content in original.items():package.writestr(name,content)
+        self.assertTrue(release.verify_archive(archive)['realElectronValidated'])
+
     def test_linked_source_file_is_rejected(self):
         target = self.put("outside.txt", "not a release input")
         (self.root / "src/alias.js").symlink_to(target)

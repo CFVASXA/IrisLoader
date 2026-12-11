@@ -2,6 +2,35 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {ComponentRenderer}=require("../src/renderer/ComponentRenderer.js");
 const plugin=(id,revision)=>({id,name:id,version:"1",revision,components:[{id:"view",entry:"view.mjs",process:"renderer",url:id,dependsOn:[]}]});
+test("renderer component file bridge round-trips JSON and Uint8Array values",async()=>{
+    const calls=[];let context;
+    const bridge={
+        componentState:async()=>({}),
+        componentFile:async(...args)=>{
+            calls.push(args);
+            const [, , operation, name, value, options] = args;
+            if(operation==="read" && name==="payload.bin")return {__irisloaderBinary:"AAH/"};
+            if(operation==="read" && name==="records.json")return [{id:7}];
+            if(operation==="write")return {ok:true};
+            if(operation==="remove")return {ok:true};
+            if(operation==="list")return [{name:"payload.bin",bytes:3}];
+            return {operation,name,value,options};
+        }
+    };
+    const renderer=new ComponentRenderer({bridge,importModule:async()=>({default:class {start(value){context=value;}}})});
+    const p={...plugin("file-bridge","1"),components:[{...plugin("file-bridge","1").components[0],formats:["json","binary"]}]};
+    try{
+        await renderer.refresh({generation:1,plugins:[p]});
+        assert.deepEqual(await context.files.read("records.json"),[{id:7}]);
+        assert.deepEqual([...await context.files.read("payload.bin")],[0,1,255]);
+        assert.equal(await context.files.write("records.json",[{id:8}],{format:"json"}),true);
+        const binary=Uint8Array.from([0,1,255]);
+        assert.equal(await context.files.write("payload.bin",binary,{format:"binary"}),true);
+        assert.equal(calls.find(call=>call[2]==="write" && call[3]==="payload.bin")[4],"base64:AAH/");
+        assert.deepEqual(await context.files.list(),[{name:"payload.bin",bytes:3}]);
+        assert.equal(await context.files.remove("payload.bin"),true);
+    }finally{await renderer.shutdown();}
+});
 test("a renderer disposal failure is reported without preventing unrelated plugin updates",async()=>{
     const counts={bad:0,good:0};
     const renderer=new ComponentRenderer({bridge:{},logger:{error(){}},importModule:async id=>({default:class {

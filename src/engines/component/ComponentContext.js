@@ -1,7 +1,7 @@
 'use strict';
 
 class ComponentContext {
-    constructor({ plugin, component, scope, services, storage, logger, events }) {
+    constructor({ plugin, component, scope, services, storage, files, logger, events }) {
         const clone = (value, seen = new Map()) => {
             if (!value || typeof value !== 'object') return value;
             if (seen.has(value)) return seen.get(value);
@@ -17,6 +17,8 @@ class ComponentContext {
             id: component.id,
             entry: component.entry,
             process: component.process,
+            type: component.type || "service",
+            formats: Object.freeze([...(component.formats || [])]),
             dependsOn: Object.freeze([...(component.dependsOn || [])]),
             data: clone(component.data || {})
         });
@@ -48,6 +50,12 @@ class ComponentContext {
             scope: { value: scope, enumerable: true },
             services: { value: scopedServices, enumerable: true },
             storage: { value: storage, enumerable: true },
+            files: { value: files || Object.freeze({
+                read: async () => { throw new Error('Component file adapter is unavailable'); },
+                write: async () => { throw new Error('Component file adapter is unavailable'); },
+                list: async () => { throw new Error('Component file adapter is unavailable'); },
+                remove: async () => { throw new Error('Component file adapter is unavailable'); }
+            }), enumerable: true },
             logger: { value: logger, enumerable: true },
             events: { value: scopedEvents, enumerable: true }
         });

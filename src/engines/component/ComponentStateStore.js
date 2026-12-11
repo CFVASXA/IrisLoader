@@ -3,10 +3,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const safe = require("../../paths-safe.js");
 const { ComponentManifest } = require("./ComponentManifest.js");
+const { ComponentFileStore } = require("./ComponentFileStore.js");
 
 /** New-format state has its own namespace; old plugin data paths never change. */
 class ComponentStateStore {
-    constructor(dataPath) { this.dataRoot = path.resolve(dataPath); this.root = path.join(this.dataRoot, ".irisloader"); this.sequence = 0; }
+    constructor(dataPath) { this.dataRoot = path.resolve(dataPath); this.root = path.join(this.dataRoot, ".irisloader"); this.sequence = 0; this.fileStore = new ComponentFileStore(dataPath); }
     assertPath(file) { safe.assertAllowed(this.root, [this.dataRoot]); safe.assertAllowed(file, [this.root]); }
     object(value) {
         if(!value || typeof value!=="object" || Array.isArray(value))throw new TypeError("组件数据必须为对象");
@@ -46,6 +47,7 @@ class ComponentStateStore {
             set: value => this.write(file, value)
         });
     }
+    forFiles(plugin, component) { return this.fileStore.api(plugin, component); }
     preferences() { return this.read(path.join(this.root, "engines.json"), { enableComponents: true, disabled: [] }); }
     setEnabled(id, enabled) {
         if (!ComponentManifest.isId(id) || typeof enabled !== "boolean") throw new Error("无效的组件插件启停参数");

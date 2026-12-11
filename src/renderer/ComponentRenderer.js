@@ -9,6 +9,24 @@ class ComponentRenderer {
             createStorage: (plugin, component) => Object.freeze({
                 get: defaults => bridge.componentState(plugin.id, component.id, "get", defaults || {}),
                 set: value => bridge.componentState(plugin.id, component.id, "set", value)
+            }),
+            createFiles: (plugin, component) => Object.freeze({
+                read: async (name, options = {}) => {
+                    const value = await bridge.componentFile(plugin.id, component.id, "read", name, undefined, options);
+                    return value && typeof value === "object" && typeof value.__irisloaderBinary === "string"
+                        ? Uint8Array.from(atob(value.__irisloaderBinary), character => character.charCodeAt(0)) : value;
+                },
+                write: async (name, value, options = {}) => {
+                    if ((options.format === "binary" || component.formats?.includes("binary") || /\\.(?:bin|dat|blob|png|jpe?g|gif|webp|svg|mp3|wav|ogg|mp4|webm|zip|gz|pdf)$/i.test(name)) && value instanceof Uint8Array) {
+                        let binary = "";
+                        for (let index = 0; index < value.length; index += 0x8000) binary += String.fromCharCode(...value.subarray(index, index + 0x8000));
+                        value = "base64:" + btoa(binary);
+                        options = { ...options, format: "binary" };
+                    }
+                    return (await bridge.componentFile(plugin.id, component.id, "write", name, value, options)).ok;
+                },
+                list: () => bridge.componentFile(plugin.id, component.id, "list"),
+                remove: async name => (await bridge.componentFile(plugin.id, component.id, "remove", name)).ok
             }), logger, events });
         this.queue = Promise.resolve(); this.closed = false;
         this.revisions = new Map(); this.failures = new Map();

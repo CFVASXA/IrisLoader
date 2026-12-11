@@ -6,7 +6,7 @@ function fixture(){
  let config={safe_mode:false,hot_reload:false},enabled=false,notified=0;const calls=[];
  const watcher={info:()=>({enabled}),start:()=>{calls.push("start");enabled=true;return {enabled};},stop:()=>{calls.push("stop");enabled=false;}};
  const host={loaderConfig:()=>({...config}),saveLoaderConfig:value=>{calls.push("save");config=value;}};
- const components={reload:async id=>{calls.push("reload:"+id);return {ok:true};},uninstall:async id=>{calls.push("uninstall:"+id);return {ok:true};},restore:async id=>{calls.push("restore:"+id);return {ok:true};},recoveries:()=>({records:[],issues:[]}),rendererPlan:()=>({generation:1,plugins:[]}),componentState:()=>({cleanup:true})};
+ const components={reload:async id=>{calls.push("reload:"+id);return {ok:true};},uninstall:async id=>{calls.push("uninstall:"+id);return {ok:true};},restore:async id=>{calls.push("restore:"+id);return {ok:true};},recoveries:()=>({records:[],issues:[]}),rendererPlan:()=>({generation:1,plugins:[]}),componentState:()=>({cleanup:true}),componentFile:async(...args)=>{calls.push(["file",...args]);return {ok:true};}};
  const registry={info:()=>({}),get:id=>({setEnabled:async(plugin,value)=>{calls.push(id+":"+plugin+":"+value);return {};}})};
  const coordinator={info:()=>({closed:false}),request:async()=>{calls.push("refresh");return {engines:{component:{}},errors:[],warnings:[],reasons:[]};}};
  const manager=new ManagementApi({host,registry,components,coordinator,watcher,version:()=>"test",notify:()=>notified++});
@@ -14,9 +14,14 @@ function fixture(){
 }
 test("public management surface contains methods only and excludes internal shutdown and services",()=>{
  const f=fixture(),api=f.manager.publicApi();assert.equal(Object.isFrozen(api),true);
- assert.deepEqual(Object.keys(api).sort(),["info","refresh","hotReload","setEnabled","reloadComponent","uninstallComponent","restoreComponent","recoveries","rendererPlan","componentState"].sort());
+ assert.deepEqual(Object.keys(api).sort(),["info","refresh","hotReload","setEnabled","reloadComponent","uninstallComponent","restoreComponent","recoveries","rendererPlan","componentState","componentFile"].sort());
  for(const key of ["close","assertOpen","host","registry","components","watcher","coordinator"])assert.equal(api[key],undefined);
  assert.equal(api.info().name,"IrisLoader");assert.equal(api.info().closing,false);
+});
+test("component file operations delegate with their full scoped arguments",async()=>{
+ const f=fixture(),api=f.manager.publicApi(),options={format:"binary"};
+ assert.deepEqual(await api.componentFile("demo","assets","write","icon.bin",new Uint8Array([1,2]),options),{ok:true});
+ assert.deepEqual(f.calls.find(call=>Array.isArray(call)&&call[0]==="file"),["file","demo","assets","write","icon.bin",new Uint8Array([1,2]),options]);
 });
 test("closing rejects every administrative write before any backend side effect",async()=>{
  const f=fixture();f.manager.close();const api=f.manager.publicApi();
@@ -24,6 +29,7 @@ test("closing rejects every administrative write before any backend side effect"
  for(const action of [()=>api.refresh(),()=>api.setEnabled("component","demo",true),()=>api.reloadComponent("demo"),()=>api.uninstallComponent("demo"),()=>api.restoreComponent("record")])await assert.rejects(action(),/关闭/);
  assert.deepEqual(f.calls,[]);assert.equal(f.config().hot_reload,false);assert.equal(f.notifications(),0);
  assert.equal(api.info().closing,true);assert.deepEqual(api.recoveries(),{records:[],issues:[]});assert.deepEqual(api.componentState("demo","view","get",{}),{cleanup:true});
+ assert.throws(()=>api.componentFile("demo","view","read","data.json"),/关闭/);
 });
 test("hot reload preference failure rolls the running watcher back to its previous state",()=>{
  const f=fixture();f.host.saveLoaderConfig=()=>{throw Error("preferences locked");};

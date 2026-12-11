@@ -45,8 +45,12 @@ class ManagementApi {
     recoveries(){return this.components.recoveries();}
     rendererPlan(){return this.components.rendererPlan();}
     componentState(id,component,operation,value){return this.components.componentState(id,component,operation,value);}
+    componentFile(id,component,operation,name,value,options){
+        this.assertOpen();
+        return this.components.componentFile(id,component,operation,name,value,options);
+    }
     publicApi(){
-        const methods=["info","refresh","hotReload","setEnabled","reloadComponent","uninstallComponent","restoreComponent","recoveries","rendererPlan","componentState"];
+        const methods=["info","refresh","hotReload","setEnabled","reloadComponent","uninstallComponent","restoreComponent","recoveries","rendererPlan","componentState","componentFile"];
         return Object.freeze(Object.fromEntries(methods.map(method=>[method,this[method].bind(this)])));
     }
 }

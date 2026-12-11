@@ -212,6 +212,7 @@ if (!MQGA_AUTH_PAGE) {
         setEnabled: async (engine, id, enabled) => irisInvoke("setEnabled", [engine, id, enabled]),
         rendererPlan: async () => irisInvoke("rendererPlan"),
         componentState: async (id, component, operation, value) => irisInvoke("componentState", [id, component, operation, value]),
+        componentFile: async (id, component, operation, name, value, options) => irisInvoke("componentFile", [id, component, operation, name, value, options]),
     });
     expose("MQGA", mqgaObject);
     expose("LiteLoader", {

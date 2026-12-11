@@ -4,15 +4,25 @@
   "id": "iris-welcome",
   "name": "鸢载组件示例",
   "version": "1.0.0",
-  "description": "数据组件、服务组件与界面组件各自一个类文件。",
+  "description": "数据状态、事件服务、文件导入与界面组件各自一个类文件。",
   "components": [
     {
       "id": "preferences",
       "entry": "components/Preferences.cjs",
+      "type": "config",
       "process": "main",
+      "formats": ["json"],
       "data": {
         "greeting": "欢迎使用 IrisLoader"
       }
+    },
+    {
+      "id": "import-records",
+      "entry": "components/ImportRecords.cjs",
+      "type": "import",
+      "process": "main",
+      "dependsOn": ["preferences"],
+      "formats": ["csv", "jsonl"]
     },
     {
       "id": "status",

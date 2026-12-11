@@ -26,6 +26,7 @@ class ComponentEngine {
         this.runtime = new ComponentRuntime({
             process: "main", loadModule: (plugin, component) => this.modules.load(plugin, component),
             createStorage: (plugin, component) => this.storage.forComponent(plugin, component),
+            createFiles: (plugin, component) => this.storage.forFiles(plugin, component),
             logger: { info: (...args) => host.log("[IrisLoader]", ...args), error: (...args) => host.log("[IrisLoader]", ...args), warn: (...args) => host.log("[IrisLoader]", ...args) },
             events: this.events
         });
@@ -192,9 +193,9 @@ class ComponentEngine {
             plugins[plugin.id] = { id: plugin.id, key: "component:" + plugin.id, engine: "component", name: plugin.name, version: plugin.version, description: plugin.description,
                 status: running[plugin.id]?.status || "discovered", mainStatus:running[plugin.id]?.status || "discovered", runningVersion:running[plugin.id]?.version || null, components: actual.components.map(c => {
                     const main = running[plugin.id]?.components.find(item => item.id === c.id);
-                    if (c.process === "main") return main || {id:c.id,process:c.process,status:"pending"};
+                    if (c.process === "main") return {...c,...(main || {id:c.id,process:c.process,status:"pending"})};
                     const frames = this.rendererStatuses.components(plugin.id, c.id, this.generation);
-                    return {id:c.id,process:c.process,status:frames.some(frame => ["error","blocked"].includes(frame.status)) ? "error" : frames.some(frame => frame.status === "active") ? "active" : "awaiting-renderer",frames};
+                    return {...c,id:c.id,process:c.process,status:frames.some(frame => ["error","blocked"].includes(frame.status)) ? "error" : frames.some(frame => frame.status === "active") ? "active" : "awaiting-renderer",frames};
                 }),
                 ...flag };
         }
@@ -230,6 +231,25 @@ class ComponentEngine {
         if (operation === "get") return storage.get(value);
         if (operation === "set") return storage.set(value);
         throw new Error("无效的组件数据操作");
+    }
+    async componentFile(id, componentId, operation, name, value, options = {}) {
+        const plugin = this.definitionFor(id);
+        const component = plugin?.components.find(item => item.id === componentId && item.process === "renderer");
+        if (!component) throw new Error("未知 renderer 组件文件命名空间");
+        const files = this.storage.forFiles(plugin, component);
+        if (operation === "read") {
+            const result = await files.read(name, options);
+            return result instanceof Uint8Array ? { __irisloaderBinary: Buffer.from(result).toString("base64") } : result;
+        }
+        if (operation === "write") {
+            const format = options?.format || require("./DataFormats.js").DataFormats.forPath(name);
+            if (format === "binary" && typeof value === "string" && value.startsWith("base64:")) value = Uint8Array.from(Buffer.from(value.slice(7), "base64"));
+            const result = await files.write(name, value, options);
+            return { ok: result };
+        }
+        if (operation === "list") return files.list();
+        if (operation === "remove") return { ok: await files.remove(name) };
+        throw new Error("无效的组件文件操作");
     }
     async shutdown() {
         return this.enqueue(async () => { if (!this.closed) { this.closed = true; await this.runtime.shutdown(); } });

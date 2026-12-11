@@ -1,32 +1,46 @@
-# IrisLoader verification
+# Loader regression tests
 
-Node.js 22 or later is required. The runtime regression suite uses Node's built-in runner and does not require npm dependencies:
+Run `npm test` with Node.js 22 or later. No npm dependencies are required.
+The current alpha.3 follow-up suite contains 306 tests. They use Node's built-in runner, shared mocked Electron fixtures, and
+unique temporary filesystem profiles. They do not launch QQ, modify registry
+values, install a real loader, or inspect account/chat data.
 
-```sh
-npm test
-```
+## Startup and IPC
+- resolved/rejected async IPC, explicit sync/Promise errors and correct receiver;
+- malformed/prototype API path rejection and idempotent IPC setup;
+- native preload deduplication, failed-registration retry and legacy array isolation;
+- uncached Electron BrowserWindow fallback and canonical filesystem boundaries;
+- deferred protocol setup, including partial-registration retries per scheme;
+- every public dialog-install alias uses async invoke;
+- native QQ handoff despite bootstrap failure and explicit startup status.
 
-The current suite has 286 tests. It covers Legacy compatibility, main-entry dual-engine integration, component dependency planning, failure cleanup, scoped resources and events, hot reload, incrementally updated renderer plans, data snapshots, installation transactions, uninstall/recovery, management API shutdown, window notifications and renderer status validation.
+## Plugin lifecycle and data preservation
+- activation failure restores the complete old plugin; failed rollback retains a
+  recoverable old version and reports its path;
+- post-activation cleanup failure cannot misreport a successful installation;
+- replacement preserves plugin data and rejects missing/mismatched manifest slugs;
+- invalid/reserved slugs, unknown modes and malformed deletion options are rejected;
+- no-op deletion choices, including protected plugins, remove no files;
+- data-only deletion and failed plugin removal preserve enable/disable state;
+- all-mode removal leaves data untouched if the plugin directory cannot be moved;
+- queued deletion retains failures, updates legacy disabled lists consistently,
+  and preserves newly queued requests and unrelated settings;
+- locked legacy config writes permit an idempotent retry;
+- atomic configuration replacement preserves the old file on write failure.
 
-Tests use mocked Electron/DOM adapters, real temporary filesystem profiles, and native CommonJS/ESM fixtures. They do not launch QQ, access chat/account data, or change a real QQ installation. Temporary directory-link checks may require the permissions normally used by a Windows development environment.
+## Shared configuration and asynchronous APIs
+- shared preferences synchronize the legacy override without losing other keys;
+- failed writes restore exact original bytes, including a UTF-8 BOM;
+- blocked rollback retains and reports an original-file backup;
+- later legacy edits are not overwritten by rollback;
+- malformed shared types/JSON are rejected without overwriting old files;
+- unrelated preferences leave the legacy file unchanged;
+- config namespaces reject traversal/reserved names and junction/symlink escapes;
+- public async preload methods use invoke, while private synchronous preload
+  module-loading operations retain their existing synchronous transport;
+- shell operations await completion and report failure rather than immediate true.
 
-Install fixed development dependencies before SDK and build checks:
-
-```sh
-npm ci --ignore-scripts --no-audit --no-fund
-npm run test:sdk
-npm run build
-npm run test:release
-```
-
-`test:sdk` runs TypeScript 5.9.3 in strict/noEmit mode against both valid examples and expected type errors. `test:release` runs eight isolated Python packaging tests; it needs Python 3.10 or later.
-
-For Windows environments where Node test child-process isolation fails unexpectedly, the complete runtime suite can also run without child isolation:
-
-```sh
-node --test --test-isolation=none --test-concurrency=1 tests/*.test.cjs
-```
-
-GitHub Actions is configured for Windows/Linux with Node 22/24 and Python 3.12. Configuration is not a claim that remote runs have already passed. Local verification on Windows/Node 26 passed all 286 Node tests, SDK checks, builds, and eight packaging tests before this source sync.
-
-Mock and fixture results do not certify every QQ version or third-party plugin. alpha.3 has not completed real QQ settings-page acceptance. Private runtime logs, deployed plugins, migration manifests and backup receipts are excluded from Git.
+CI covers Windows/Linux with Node.js 22/24. Mock tests do not prove QQ integration
+or compatibility with every plugin/version. The first repair commit was separately
+observed running on Windows QQ 9.9.37-54395. The lifecycle follow-up has not been
+installed into the live QQ client; private logs and screenshots are not published.

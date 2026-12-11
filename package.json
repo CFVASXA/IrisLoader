@@ -14,18 +14,12 @@
         "build:renderer": "node scripts/build.cjs",
         "release": "python -I scripts/release.py",
         "test:release": "python -I tests/release_test.py -v",
-        "test:sdk": "node node_modules/typescript/bin/tsc -p sdk/tsconfig.json"
+        "test:sdk": "node node_modules/typescript/bin/tsc -p sdk/tsconfig.json",
+        "test:upgrade": "python -I tests/host_upgrade_test.py -v",
+        "test:electron": "python -I scripts/test-electron.py"
     },
     "devDependencies": {
         "esbuild": "0.25.12",
         "typescript": "5.9.3"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/CFVASXA/IrisLoader.git"
-    },
-    "homepage": "https://github.com/CFVASXA/IrisLoader#readme",
-    "bugs": {
-        "url": "https://github.com/CFVASXA/IrisLoader/issues"
     }
 }

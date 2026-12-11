@@ -6,9 +6,9 @@ const { ServiceRegistry } = require("./ServiceRegistry.js");
 
 /** A format-independent execution core: one instance and scope per component. */
 class ComponentRuntime {
-    constructor({ process = "main", loadModule, createStorage, logger = console, events } = {}) {
+    constructor({ process = "main", loadModule, createStorage, createFiles, logger = console, events } = {}) {
         if (typeof loadModule !== "function") throw new TypeError("A module loader is required");
-        this.process = process; this.loadModule = loadModule; this.createStorage = createStorage;
+        this.process = process; this.loadModule = loadModule; this.createStorage = createStorage; this.createFiles = createFiles;
         this.logger = logger; this.events = events; this.records = new Map(); this.disposals = new Map(); this.queue = Promise.resolve(); this.closed = false;
     }
     enqueue(operation) {
@@ -44,7 +44,8 @@ class ComponentRuntime {
                     const Constructor = module?.default || module;
                     if (typeof Constructor !== "function") throw new TypeError("Component entry must export a class");
                     const storage = this.createStorage ? this.createStorage(plugin, definition) : Object.freeze({ get: async defaults => ({ ...definition.data, ...defaults }), set: async () => { throw new Error("Storage adapter unavailable"); } });
-                    component.context = new ComponentContext({ plugin, component: definition, scope: component.scope, services: record.services, storage, logger: this.scopedLogger(plugin.id, definition.id), events: this.events });
+                    const files = this.createFiles ? this.createFiles(plugin, definition) : undefined;
+                    component.context = new ComponentContext({ plugin, component: definition, scope: component.scope, services: record.services, storage, files, logger: this.scopedLogger(plugin.id, definition.id), events: this.events });
                     component.instance = new Constructor();
                     if (typeof component.instance.start !== "function") throw new TypeError("Component must implement start(context)");
                     await component.instance.start(component.context);
@@ -93,7 +94,7 @@ class ComponentRuntime {
     info() {
         const result = Object.create(null);
         for (const [id, record] of this.records) {
-            const components = [...record.components.values()].map(c => ({ id: c.definition.id, process: c.definition.process, status: c.status, error: c.error, ...(c.cleanupErrors ? { cleanupErrors: c.cleanupErrors.slice() } : {}) }));
+            const components = [...record.components.values()].map(c => ({ id: c.definition.id, type: c.definition.type || "service", formats: (c.definition.formats || []).slice(), process: c.definition.process, status: c.status, error: c.error, ...(c.cleanupErrors ? { cleanupErrors: c.cleanupErrors.slice() } : {}) }));
             result[id] = { id, name: record.plugin.name, version: record.plugin.version, status: components.some(c => ["error", "blocked"].includes(c.status)) ? "degraded" : "active", components };
         }
         return result;

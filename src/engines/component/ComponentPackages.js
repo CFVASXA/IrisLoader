@@ -10,10 +10,43 @@ class ComponentPackages {
     constructor(host) { this.host = host; this.root = path.join(host.PATHS.plugins, ".iris-components"); }
     validate(root, expectedId) {
         if(fs.existsSync(path.join(root,"manifest.json")))throw new Error("组件包不能同时包含旧版清单");
-        const plugin=ComponentManifest.read(root);
+        const manifestFile=path.join(root,"iris.plugin.json");
+        const raw=JSON.parse(fs.readFileSync(manifestFile,"utf8").replace(/^\uFEFF/,""));
+        const idWasMissing=raw && typeof raw==="object" && !Array.isArray(raw) && (raw.id===undefined || raw.id===null || (typeof raw.id==="string" && raw.id.trim()===""));
+        if(idWasMissing){
+            if(typeof raw.name!=="string" || !raw.name.trim())throw new Error("缺少有效字段: name");
+            const base=ComponentManifest.generatedId(raw.name);
+            if(expectedId){
+                raw.id=expectedId;
+            } else {
+                const catalog=new ComponentCatalog(this.host.PATHS.plugins).discover();
+                const currentRoot=path.resolve(root).toLowerCase();
+                const normalizedName=raw.name.trim().toLowerCase();
+                const matchingInstalled=catalog.plugins.find(item=>{
+                    const id=item.id.toLowerCase();
+                    const belongsToGeneratedFamily=id===base.toLowerCase() || (id.startsWith(base.toLowerCase()+"-") && /^\d+$/.test(id.slice(base.length+1)));
+                    return belongsToGeneratedFamily && item.name.trim().toLowerCase()===normalizedName;
+                });
+                const replaceableRoots=new Set([currentRoot,...(matchingInstalled ? [path.resolve(matchingInstalled.root).toLowerCase()] : [])]);
+                const reserved=new Set(catalog.plugins
+                    .filter(item=>!replaceableRoots.has(path.resolve(item.root).toLowerCase()))
+                    .map(item=>item.id.toLowerCase()));
+                const occupied=new Set(catalog.observations
+                    .filter(item=>!replaceableRoots.has(path.resolve(item.root).toLowerCase()))
+                    .map(item=>path.basename(item.root).toLowerCase()));
+                let id=matchingInstalled ? matchingInstalled.id : base,index=2;
+                while(reserved.has(id.toLowerCase())||occupied.has(id.toLowerCase())){
+                    const suffix="-"+index++;
+                    id=base.slice(0,100-suffix.length).replace(/-+$/g,"")+suffix;
+                }
+                raw.id=id;
+            }
+        }
+        const plugin=ComponentManifest.validate(raw,root);
         if(expectedId && plugin.id!==expectedId)throw new Error("复制期间组件插件 ID 已变化");
         const dependencyErrors=ComponentGraph.validate(plugin.components);
         if(dependencyErrors.length)throw new Error(dependencyErrors.map(issue=>issue.process+"/"+issue.id+": "+issue.error).join("; "));
+        if(idWasMissing && !expectedId)fs.writeFileSync(manifestFile,JSON.stringify(raw,null,2)+"\n","utf8");
         return plugin;
     }
     install(source) {

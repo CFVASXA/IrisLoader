@@ -71,11 +71,15 @@
           if (text !== void 0) node.textContent = String(text);
           return node;
         }
-        text(message) {
-          return this.node("setting-text", message);
+        text(message, className) {
+          const text = this.node("setting-text", message);
+          if (className) text.className = className;
+          return text;
         }
-        button(label, key, operation, error, feedback) {
+        button(label, key, operation, error, feedback, className) {
           const button = this.node("setting-button", label);
+          if (className) button.className = className;
+          button.setAttribute("data-type", "secondary");
           button.addEventListener("click", () => this.action(key, operation, error, feedback));
           return button;
         }
@@ -95,23 +99,60 @@
           }
         }
         pluginNode(plugin) {
-          const item = this.node("setting-item"), body = this.node("div"), key = "plugin:" + plugin.id;
+          const item = this.node("setting-item");
+          item.className = "iris-plugin-card";
+          const body = this.node("div");
+          body.className = "iris-plugin-body";
+          const heading = this.node("div");
+          heading.className = "iris-plugin-heading";
+          const name = this.text(plugin.name, "iris-plugin-name");
+          const mainStatus = plugin.mainStatus || plugin.status || "unknown";
+          const badge = this.node("span", "\u4E3B\u8FDB\u7A0B \xB7 " + mainStatus);
+          badge.className = "iris-status-badge iris-status-" + mainStatus.replace(/[^a-z0-9-]/gi, "-");
+          heading.append(name, badge);
+          const versions = this.node("div");
+          versions.className = "iris-plugin-meta";
           const runningVersion = plugin.runningVersion === void 0 ? plugin.version : plugin.runningVersion || "\u672A\u8FD0\u884C";
-          body.append(this.text(plugin.name + " \xB7 \u5DF2\u5B89\u88C5 " + plugin.version + " \xB7 \u8FD0\u884C " + runningVersion + " \xB7 main: " + plugin.status), this.text((plugin.components || []).map((c) => c.id + " [" + c.process + "] " + c.status).join("\uFF1B") + (plugin.error ? " \xB7 " + plugin.error : "")));
-          const enable = this.button(plugin.disabled ? "\u542F\u7528" : "\u505C\u7528", key, () => this.bridge.setEnabled("component", plugin.id, !!plugin.disabled), "\u7EC4\u4EF6\u542F\u505C\u5931\u8D25");
+          versions.append(this.text("ID \xB7 " + plugin.id, "iris-plugin-id"), this.text("\u5DF2\u5B89\u88C5 " + plugin.version, "iris-meta-chip"), this.text("\u8FD0\u884C " + runningVersion, "iris-meta-chip"));
+          const components = this.node("div");
+          components.className = "iris-component-chips";
+          for (const component of plugin.components || []) {
+            const status = component.status || "unknown";
+            const label = component.id + " \xB7 " + (component.type || "service") + " \xB7 " + component.process + " \xB7 " + status;
+            const chip = this.node("span", label);
+            chip.className = "iris-component-chip iris-component-" + status.replace(/[^a-z0-9-]/gi, "-");
+            if (component.formats?.length) chip.title = "\u6587\u4EF6\u683C\u5F0F\uFF1A" + component.formats.join(", ");
+            components.append(chip);
+          }
+          if (!(plugin.components || []).length) components.append(this.text("\u6682\u65E0\u7EC4\u4EF6\u4FE1\u606F", "iris-muted"));
+          body.append(heading, versions, components);
+          if (plugin.error) {
+            const error = this.text(plugin.error, "iris-plugin-error");
+            error.title = plugin.error;
+            body.append(error);
+          }
+          const actions = this.node("div");
+          actions.className = "iris-plugin-actions";
+          const key = "plugin:" + plugin.id;
+          const enable = this.button(plugin.disabled ? "\u542F\u7528" : "\u505C\u7528", key, () => this.bridge.setEnabled("component", plugin.id, !!plugin.disabled), "\u7EC4\u4EF6\u542F\u505C\u5931\u8D25", null, "iris-action-primary");
           const reload = this.button("\u91CD\u8F7D", key, () => this.bridge.reloadComponent(plugin.id), "\u7EC4\u4EF6\u91CD\u8F7D\u5931\u8D25", (result) => {
             if (!result.ok) this.alert(result.restartRequired ? "\u6B64\u63D2\u4EF6\u9700\u8981\u91CD\u542F\u5BBF\u4E3B\u624D\u80FD\u91CD\u65B0\u52A0\u8F7D" : "\u63D2\u4EF6\u672A\u91CD\u65B0\u52A0\u8F7D\uFF1A" + (result.plugin?.error || result.plugin?.status || result.error || "\u672A\u77E5\u9519\u8BEF"));
           });
-          const uninstall = this.button("\u5378\u8F7D\uFF08\u4FDD\u7559\u6570\u636E\uFF09", key, () => this.bridge.uninstallComponent(plugin.id), "\u7EC4\u4EF6\u5378\u8F7D\u5931\u8D25", (result) => {
+          const uninstall = this.button("\u5378\u8F7D\u5E76\u4FDD\u7559\u6570\u636E", key, () => this.bridge.uninstallComponent(plugin.id), "\u7EC4\u4EF6\u5378\u8F7D\u5931\u8D25", (result) => {
             if (!result.ok) this.alert(result.error || "\u5378\u8F7D\u672A\u5B8C\u6210");
             else this.alert("\u63D2\u4EF6\u5DF2\u79FB\u5165\u56DE\u6536\u76EE\u5F55\uFF0C\u6570\u636E\u5DF2\u4FDD\u7559\u3002\n" + result.recoveryPath + (result.warning ? "\n" + result.warning : ""));
           });
-          item.append(body, enable, reload, uninstall);
+          actions.append(enable, reload, uninstall);
+          item.append(body, actions);
           return item;
         }
         recoveryNode(record) {
           const item = this.node("setting-item");
-          item.append(this.text(record.name + " \xB7 " + record.version), this.button("\u6062\u590D\u4E3A\u505C\u7528", "recovery:" + record.recoveryId, () => this.bridge.restoreComponent(record.recoveryId), "\u7EC4\u4EF6\u6062\u590D\u5931\u8D25", (result) => {
+          item.className = "iris-recovery-card";
+          const details = this.node("div");
+          details.className = "iris-recovery-details";
+          details.append(this.text(record.name, "iris-plugin-name"), this.text("\u7248\u672C " + record.version + " \xB7 \u5DF2\u5378\u8F7D\uFF0C\u6570\u636E\u4FDD\u7559", "iris-muted"), this.text("ID \xB7 " + record.id, "iris-plugin-id"));
+          item.append(details, this.button("\u6062\u590D\u4E3A\u505C\u7528", "recovery:" + record.recoveryId, () => this.bridge.restoreComponent(record.recoveryId), "\u7EC4\u4EF6\u6062\u590D\u5931\u8D25", (result) => {
             if (result.ok === false) this.alert(result.error || "\u6062\u590D\u672A\u5B8C\u6210");
             else if (result.warning) this.alert(result.warning);
           }));
@@ -127,13 +168,27 @@
             if (this.closed || request !== this.sequence) return false;
             const engine = info.engines?.component, plugins = Object.values(engine?.plugins || {});
             const nodes = plugins.map((plugin) => this.pluginNode(plugin));
-            if (!nodes.length) nodes.push(this.text("\u5C1A\u672A\u5B89\u88C5\u7EC4\u4EF6\u63D2\u4EF6"));
-            for (const issue of engine?.issues || []) nodes.push(this.text(issue.error));
+            if (!nodes.length) {
+              const empty = this.node("div");
+              empty.className = "iris-empty-state";
+              empty.append(this.text("\u8FD8\u6CA1\u6709\u7EC4\u4EF6\u63D2\u4EF6", "iris-empty-title"), this.text("\u5BFC\u5165\u5305\u542B iris.plugin.json \u7684\u7EC4\u4EF6\u5305\u540E\uFF0C\u4F1A\u663E\u793A\u8FD0\u884C\u72B6\u6001\u3001\u7248\u672C\u548C\u5404\u72EC\u7ACB\u7EC4\u4EF6\u3002", "iris-empty-copy"));
+              nodes.push(empty);
+            }
+            for (const issue of engine?.issues || []) {
+              const notice = this.text(issue.error, "iris-plugin-error");
+              notice.title = issue.root || issue.error;
+              nodes.push(notice);
+            }
             const recoveryNodes = [];
             if (recovered?.error) recoveryNodes.push(this.text("\u6062\u590D\u8BB0\u5F55\u8BFB\u53D6\u5931\u8D25\uFF1A" + (recovered.error.message || recovered.error)));
             else if (recovered) {
               for (const record of recovered.value.records || []) recoveryNodes.push(this.recoveryNode(record));
-              if (!recoveryNodes.length) recoveryNodes.push(this.text("\u6CA1\u6709\u53EF\u6062\u590D\u7684\u7EC4\u4EF6"));
+              if (!recoveryNodes.length) {
+                const empty = this.node("div");
+                empty.className = "iris-empty-state iris-empty-compact";
+                empty.append(this.text("\u6682\u65E0\u53EF\u6062\u590D\u63D2\u4EF6", "iris-empty-title"), this.text("\u5378\u8F7D\u7684\u7EC4\u4EF6\u4F1A\u4FDD\u7559\u5728\u8FD9\u91CC\uFF0C\u53EF\u968F\u65F6\u6062\u590D\u4E3A\u505C\u7528\u72B6\u6001\u3002", "iris-empty-copy"));
+                recoveryNodes.push(empty);
+              }
               for (const issue of recovered.value.issues || []) recoveryNodes.push(this.text("\u56DE\u6536\u8BB0\u5F55\u65E0\u6548\uFF1A" + issue.error));
             }
             this.list.replaceChildren(...nodes);

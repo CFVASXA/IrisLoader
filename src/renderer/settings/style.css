@@ -40,8 +40,7 @@
     padding: 20px 20px 0px;
 }
 
-
-/* 设置页面样式 */
+/* 设置页面样式：Legacy 原样保留 */
 .config_view .plugins :is(.extension, .theme, .framework)>setting-item {
     gap: 8px;
 
@@ -97,5 +96,176 @@
                 text-overflow: ellipsis;
             }
         }
+    }
+}
+
+/* Component 独立插件面板：复用宿主 setting-* 控件和主题变量 */
+.config_view .iris-components .iris-components-toolbar .iris-toolbar-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.config_view .iris-components .iris-components-toolbar .iris-toolbar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.config_view .iris-components .iris-plugin-panel setting-list.iris-component-list,
+.config_view .iris-components .iris-recovery-panel setting-list.iris-recovery-list {
+    padding: 12px 16px;
+}
+
+.config_view .iris-components setting-item.iris-plugin-card,
+.config_view .iris-components setting-item.iris-recovery-card {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 16px 4px;
+}
+
+.config_view .iris-components .iris-plugin-body,
+.config_view .iris-components .iris-recovery-details {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.config_view .iris-components .iris-plugin-heading,
+.config_view .iris-components .iris-plugin-meta,
+.config_view .iris-components .iris-component-chips,
+.config_view .iris-components .iris-plugin-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.config_view .iris-components setting-text.iris-plugin-name {
+    color: var(--text_primary);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.config_view .iris-components setting-text.iris-plugin-id,
+.config_view .iris-components setting-text.iris-muted,
+.config_view .iris-components setting-text.iris-empty-copy {
+    color: var(--text_secondary);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.config_view .iris-components setting-text.iris-plugin-id {
+    overflow-wrap: anywhere;
+}
+
+.config_view .iris-components setting-text.iris-meta-chip,
+.config_view .iris-components span.iris-status-badge,
+.config_view .iris-components span.iris-component-chip {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 3px 9px;
+    border: 1px solid var(--fill_standard_primary);
+    border-radius: 999px;
+    color: var(--text_secondary);
+    font-size: 11px;
+    line-height: 16px;
+    overflow-wrap: anywhere;
+}
+
+.config_view .iris-components span.iris-status-badge {
+    color: var(--text_primary);
+    background: var(--overlay_hover);
+}
+
+.config_view .iris-components .iris-status-active,
+.config_view .iris-components .iris-component-active {
+    border-color: rgba(52, 168, 83, .38);
+}
+
+.config_view .iris-components .iris-status-error,
+.config_view .iris-components .iris-status-degraded,
+.config_view .iris-components .iris-status-update-error,
+.config_view .iris-components .iris-status-uninstall-error,
+.config_view .iris-components .iris-status-restart-required,
+.config_view .iris-components .iris-component-error,
+.config_view .iris-components .iris-component-blocked {
+    border-color: var(--text_error, #d84a4a);
+    color: var(--text_error, #d84a4a);
+}
+
+.config_view .iris-components setting-text.iris-plugin-error {
+    display: block;
+    color: var(--text_error, #d84a4a);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 18px;
+}
+
+.config_view .iris-components .iris-plugin-actions {
+    align-content: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+}
+
+.config_view .iris-components setting-button.iris-action-primary {
+    flex-shrink: 0;
+}
+
+.config_view .iris-components .iris-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 112px;
+    padding: 20px;
+    text-align: center;
+}
+
+.config_view .iris-components .iris-empty-compact {
+    min-height: 76px;
+}
+
+.config_view .iris-components setting-text.iris-empty-title {
+    color: var(--text_primary);
+    font-weight: 600;
+}
+
+.config_view .iris-components setting-text.iris-empty-copy {
+    white-space: normal;
+}
+
+@media (max-width: 760px) {
+    .config_view .iris-components setting-item.iris-plugin-card,
+    .config_view .iris-components setting-item.iris-recovery-card {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .config_view .iris-components .iris-plugin-actions {
+        justify-content: flex-start;
+    }
+
+    .config_view .iris-components .iris-components-toolbar setting-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .config_view .iris-components .iris-toolbar-actions {
+        justify-content: flex-start;
     }
 }

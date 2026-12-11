@@ -93,7 +93,7 @@
     "src/engines/component/ComponentContext.js"(exports, module) {
       "use strict";
       var ComponentContext = class {
-        constructor({ plugin, component, scope, services, storage, logger, events }) {
+        constructor({ plugin, component, scope, services, storage, files, logger, events }) {
           const clone = (value, seen = /* @__PURE__ */ new Map()) => {
             if (!value || typeof value !== "object") return value;
             if (seen.has(value)) return seen.get(value);
@@ -109,6 +109,8 @@
             id: component.id,
             entry: component.entry,
             process: component.process,
+            type: component.type || "service",
+            formats: Object.freeze([...component.formats || []]),
             dependsOn: Object.freeze([...component.dependsOn || []]),
             data: clone(component.data || {})
           });
@@ -138,6 +140,20 @@
             scope: { value: scope, enumerable: true },
             services: { value: scopedServices, enumerable: true },
             storage: { value: storage, enumerable: true },
+            files: { value: files || Object.freeze({
+              read: async () => {
+                throw new Error("Component file adapter is unavailable");
+              },
+              write: async () => {
+                throw new Error("Component file adapter is unavailable");
+              },
+              list: async () => {
+                throw new Error("Component file adapter is unavailable");
+              },
+              remove: async () => {
+                throw new Error("Component file adapter is unavailable");
+              }
+            }), enumerable: true },
             logger: { value: logger, enumerable: true },
             events: { value: scopedEvents, enumerable: true }
           });
@@ -248,11 +264,12 @@
       var { ResourceScope } = require_ResourceScope();
       var { ServiceRegistry } = require_ServiceRegistry();
       var ComponentRuntime = class {
-        constructor({ process = "main", loadModule, createStorage, logger = console, events } = {}) {
+        constructor({ process = "main", loadModule, createStorage, createFiles, logger = console, events } = {}) {
           if (typeof loadModule !== "function") throw new TypeError("A module loader is required");
           this.process = process;
           this.loadModule = loadModule;
           this.createStorage = createStorage;
+          this.createFiles = createFiles;
           this.logger = logger;
           this.events = events;
           this.records = /* @__PURE__ */ new Map();
@@ -306,7 +323,8 @@
                 const storage = this.createStorage ? this.createStorage(plugin, definition) : Object.freeze({ get: async (defaults) => ({ ...definition.data, ...defaults }), set: async () => {
                   throw new Error("Storage adapter unavailable");
                 } });
-                component.context = new ComponentContext({ plugin, component: definition, scope: component.scope, services: record.services, storage, logger: this.scopedLogger(plugin.id, definition.id), events: this.events });
+                const files = this.createFiles ? this.createFiles(plugin, definition) : void 0;
+                component.context = new ComponentContext({ plugin, component: definition, scope: component.scope, services: record.services, storage, files, logger: this.scopedLogger(plugin.id, definition.id), events: this.events });
                 component.instance = new Constructor();
                 if (typeof component.instance.start !== "function") throw new TypeError("Component must implement start(context)");
                 await component.instance.start(component.context);
@@ -371,7 +389,7 @@
         info() {
           const result = /* @__PURE__ */ Object.create(null);
           for (const [id, record] of this.records) {
-            const components = [...record.components.values()].map((c) => ({ id: c.definition.id, process: c.definition.process, status: c.status, error: c.error, ...c.cleanupErrors ? { cleanupErrors: c.cleanupErrors.slice() } : {} }));
+            const components = [...record.components.values()].map((c) => ({ id: c.definition.id, type: c.definition.type || "service", formats: (c.definition.formats || []).slice(), process: c.definition.process, status: c.status, error: c.error, ...c.cleanupErrors ? { cleanupErrors: c.cleanupErrors.slice() } : {} }));
             result[id] = { id, name: record.plugin.name, version: record.plugin.version, status: components.some((c) => ["error", "blocked"].includes(c.status)) ? "degraded" : "active", components };
           }
           return result;
@@ -446,6 +464,23 @@
             createStorage: (plugin, component) => Object.freeze({
               get: (defaults) => bridge.componentState(plugin.id, component.id, "get", defaults || {}),
               set: (value) => bridge.componentState(plugin.id, component.id, "set", value)
+            }),
+            createFiles: (plugin, component) => Object.freeze({
+              read: async (name, options = {}) => {
+                const value = await bridge.componentFile(plugin.id, component.id, "read", name, void 0, options);
+                return value && typeof value === "object" && typeof value.__irisloaderBinary === "string" ? Uint8Array.from(atob(value.__irisloaderBinary), (character) => character.charCodeAt(0)) : value;
+              },
+              write: async (name, value, options = {}) => {
+                if ((options.format === "binary" || component.formats?.includes("binary") || /\\.(?:bin|dat|blob|png|jpe?g|gif|webp|svg|mp3|wav|ogg|mp4|webm|zip|gz|pdf)$/i.test(name)) && value instanceof Uint8Array) {
+                  let binary = "";
+                  for (let index = 0; index < value.length; index += 32768) binary += String.fromCharCode(...value.subarray(index, index + 32768));
+                  value = "base64:" + btoa(binary);
+                  options = { ...options, format: "binary" };
+                }
+                return (await bridge.componentFile(plugin.id, component.id, "write", name, value, options)).ok;
+              },
+              list: () => bridge.componentFile(plugin.id, component.id, "list"),
+              remove: async (name) => (await bridge.componentFile(plugin.id, component.id, "remove", name)).ok
             }),
             logger,
             events

@@ -1,11 +1,5 @@
 # IrisLoader（鸢载）
 
-[源码仓库](https://github.com/CFVASXA/IrisLoader) · [版本下载](https://github.com/CFVASXA/IrisLoader/releases) · [新组件开发](docs/COMPONENTS.md) · [热加载说明](docs/HOT-RELOAD.md) · [完整变更](docs/CHANGELOG.md)
-
-**一个宿主，两套插件体系。** Legacy 延续现有 MQGA / LiteLoader 插件契约；Component 面向新插件，以独立组件类、显式依赖和资源生命周期组织功能。
-
-完整宿主包包含运行所需的构建脚本产物、源码、SDK、示例和文档，不是 QQ 安装程序或独立桌面 EXE。使用前需已有宿主启动接入；普通 Node 不能直接运行 Electron 宿主入口。发布版本与验收结果以附件内的 `release-info.json` 为准。
-
 一个 QQNT / Electron 插件宿主，内置 **Legacy 兼容引擎**和 **Component 组件引擎**。当前版本 `0.3.0-alpha.3`。
 
 | 加载体系 | 插件清单 | 作者写法 | 生命周期 |
@@ -37,19 +31,19 @@ npm test
 - 组件插件可以放在 `plugins/<目录名>/iris.plugin.json`。通过宿主安装功能安装的组件包放入 `plugins/.iris-components/<id>/`。
 - 同一个插件根目录存在两种清单时拒绝加载；同一组件 ID 出现在多个目录时报告歧义。
 - `examples/legacy/hello` 是旧插件示例。
-- `examples/component/welcome` 包含三个类文件：数据组件、服务组件和 renderer 界面组件，另带一个插件自己的工具模块。
+- `examples/component/welcome` 覆盖 JSON 配置、CSV/JSONL 导入、服务组件和 renderer 界面组件，另带一个插件自己的工具模块。
 
 设置页侧栏名称为 **IrisLoader 鸢载**，内部将 Legacy 旧插件与 Component 新组件分区展示。新组件列表提供刷新、启停、单插件重载、保留数据卸载和自动热加载开关，并分别列出 main 与各 renderer 的状态。卸载将已识别的插件目录移入回收区而不删除数据，详见 `docs/UNINSTALL.md`。
 
 自动热加载默认关闭，仅监听 Component 插件；连续两轮文件快照稳定后执行刷新。调度器合并同轮请求、串行处理后续变化。详情见 `docs/HOT-RELOAD.md`。
 
-详细接口见 `docs/COMPONENTS.md`，类职责见 `docs/ARCHITECTURE.md`，TypeScript 类型定义见 `sdk/irisloader.d.ts`，清单结构见 `schemas/iris.plugin.schema.json`。
+详细接口见 `docs/COMPONENTS.md`，类职责见 `docs/ARCHITECTURE.md`，TypeScript 类型定义见 `sdk/irisloader.d.ts`，清单结构见 `schemas/iris.plugin.schema.json`。原创 PHP 文档站源码位于 `docs-site/`，可用 PHP 内置服务器本地预览。
 
 ## 已验证范围
 
 测试覆盖旧兼容基线、组件依赖与服务、数据隔离、失败清理、并发启停、包格式分流、主入口双引擎共存、原生 ESM renderer 示例和窗口状态回报。测试使用模拟 Electron / DOM 和临时目录，没有登录 QQ 或读取聊天资料。
 
-当前源码覆盖 **286 项 Node 回归**，并提供 **8 项打包器隔离测试**；SDK 严格编译、双 renderer 构建及入口语法检查均已验证。最终发布流程会重新执行这些门禁，完整输出位于 `verification/release-tests.log`、`verification/release-packaging-tests.log` 与 `verification/release-build.log`，包内结果以 `release-info.json` 为准。
+当前 alpha.3 后续源码快照覆盖 **304 项 Node 回归**，并提供发布打包与安装隔离测试、宿主升级测试、SDK 严格编译、双 renderer 构建及入口语法检查。本次归档构建复验上述 Node 回归 304 项全部通过，发布元数据保留 `liveQQValidated:false` 与 `realElectronValidated:false`；独立 Electron 35.7.5 又以当前源码指纹通过 25 项隔离窗口验收。隔离 Electron 使用测试提供的设置 DOM 骨架，不代表当前 QQ 9.9.38 的界面或集成已经通过。最终发布范围和证据以 `docs/STABLE-ACCEPTANCE.md` 及包内 `release-info.json` 为准。
 
 累计变更与已完成范围见 `docs/CHANGELOG.md`。管理状态区分已安装 `version`、实际 `runningVersion` 和 `closing`，不把源码验证或旧版运行记录当成本版真实 QQ 验收。
 
@@ -67,6 +61,6 @@ Component 列表提供单独“重载”：目标插件重建实例，其他插�
 
 ## 工作副本和许可
 
-本仓库沿用模块化加载器的 Git 历史，当前名称为 IrisLoader。旧重复代码已合并到 Legacy 兼容引擎；用户数据、本机迁移清单与部署备份不进入公开仓库。
+当前源码目录是 `D:\IrisLoader`。原 E 盘被 Windows 报告为 `Full Repair Needed`，本项目由原宿主源码逐文件校验后迁移，原工程保留。`SOURCE-BASELINE.json` 记录来源和迁移文件哈希。
 
 MIT。旧兼容代码及设置组件保留各自来源，见 `LICENSE` 和 `NOTICE.md`。

@@ -66,6 +66,20 @@
             "type": "string",
             "minLength": 1
           },
+          "type": {
+            "enum": ["data", "config", "schema", "migration", "import", "export", "adapter", "provider", "service", "event", "command", "task", "watcher", "renderer", "integration", "validator", "cache", "index", "pipeline", "notification", "bridge", "resource", "query", "projection", "serializer", "codec", "repository", "model", "catalog", "policy", "scheduler", "formatter", "transformer", "snapshot", "report"]
+          },
+          "formats": {
+            "type": "array",
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 127,
+              "pattern": "^(?:\\.[a-zA-Z0-9][a-zA-Z0-9._+-]*|[a-zA-Z0-9][a-zA-Z0-9._+-]*|[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]*/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]*(?:\\s*;\\s*[a-zA-Z0-9!#$&^_.+-]+=(?:[a-zA-Z0-9!#$&^_.+-]+|\"[^\"\\r\\n]*\"))*)$"
+            }
+          },
           "dependsOn": {
             "type": "array",
             "uniqueItems": true,
